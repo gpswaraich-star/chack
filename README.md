@@ -34,7 +34,7 @@ Needs macOS 14 or later (Intel or Apple silicon) and Android 10 or later. Blueto
 - **Phone screenshots to Mac:** automatic once turned on. Only the Screenshots folder is sent.
 - **Phone text to Mac:** Android doesn't let apps read the clipboard in the background. Select text and choose
   **Send to Mac** (it may be under ⋮), or tap the **Send clipboard** Quick Settings tile, or open Chack.
-- **Other pictures:** Share, then Chack.
+- **Other pictures:** Share, then **Chack** or **My Mac**. Copying a picture isn't enough on its own, for the same reason as text.
 
 Clips are grouped by day with only Today open, and Pinned on top. They vanish 30 days after they were last copied unless pinned
 (sooner only past 2,000 clips or 200 pictures). Pictures over 6 MB are sent as a
