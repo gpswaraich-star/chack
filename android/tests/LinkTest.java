@@ -66,6 +66,10 @@ public class LinkTest {
     public static void main(String[] a) throws Exception {
         port = Integer.parseInt(a[0]);
         Engine.keepRecent = 50; Engine.keepImages = 20;  // small enough to reach in a test
+        java.util.function.Function<String, String> link = t -> new Clip("", t, "", "", 0, false, null, null).link();
+        check("https://a.com/x?y=1".equals(link.apply(" https://a.com/x?y=1\n")) && "https://www.a.com".equals(link.apply("www.a.com"))
+                && "http://a.com".equals(link.apply("HTTP://a.com")) && link.apply("see https://a.com") == null && link.apply("javascript:x") == null
+                && link.apply("https://") == null, "links are recognised, other text isn't");
         Phone bad = new Phone("bad", "wrong password", null);
         Thread t = bad.link();
         t.join(5000);

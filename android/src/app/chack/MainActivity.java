@@ -343,7 +343,14 @@ public final class MainActivity extends Activity {
             ((TextView) words.getChildAt(0)).setText(c.text.substring(0, Math.min(300, c.text.length())).trim());
             CharSequence when = DateUtils.getRelativeTimeSpanString((long) c.time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
             ((TextView) words.getChildAt(1)).setText((c.deviceId.equals(app.engine.deviceId) ? "This phone" : c.device) + " · " + when);
-            TextView pin = (TextView) card.getChildAt(2);
+            String link = c.link();
+            View open = card.getChildAt(2);
+            open.setVisibility(link == null ? View.GONE : View.VISIBLE);
+            open.setOnClickListener(v -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link))); }
+                catch (android.content.ActivityNotFoundException e) { toast("No app here can open that link."); }
+            });
+            TextView pin = (TextView) card.getChildAt(3);
             pin.setText(c.pinned ? "★" : "☆");
             pin.setTextColor(getColor(c.pinned ? R.color.accent : R.color.dim));
             pin.setContentDescription(c.pinned ? "Unpin" : "Pin");
@@ -384,6 +391,9 @@ public final class MainActivity extends Activity {
             words.addView(body);
             words.addView(gap(text("", 13, R.color.dim, false), 4));
             card.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView open = icon("↗", "Open link");
+            open.setTextColor(getColor(R.color.accent));
+            card.addView(open);
             card.addView(icon("☆", "Pin"));
             wrap.addView(card, new LinearLayout.LayoutParams(-1, -2));
             return wrap;
