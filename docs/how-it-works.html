@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>How Chack works</title>
+<meta name="claude:search" content="An illustrated explainer of a shared clipboard between an Android phone and a Mac. Pick one of three situations and watch a screenshot or text travel from one device to the other, with the steps written underneath. Also shows that it sends directly on the same Wi-Fi and otherwise over Bluetooth, with no internet, and the clipboard history window. Bold blue page with a drawn phone and laptop.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1522);--ink:light-dark(#0a2540,#eaf4fc);--dim:light-dark(#4a6076,#a5b9cb);--line:light-dark(#cfdce7,#29405a);--sel:light-dark(#d3ecff,#17456b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+.top{background:#0a2540;color:#fff}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 20px;font-weight:700;max-width:18ch}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 18px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 16px "Hanken Grotesk",system-ui,sans-serif;min-height:44px;padding:8px 16px;border-radius:22px;border:1.5px solid #8fd3ff;background:none;color:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#8fd3ff;color:#0a2540}
+button:focus-visible{outline:3px solid #ff5c8a;outline-offset:2px}
+svg{display:block;width:100%;height:auto;margin-top:12px}
+ol{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+li{border-top:2px solid #8fd3ff;padding-top:12px}li b{display:block;font-size:19px;line-height:1.25;margin-bottom:4px}
+li span{color:#c4dcee}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.win{border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 14px 34px #0a254026}
+.win>div{padding:11px 14px;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between}.row small,.lab{color:var(--dim);font-size:13px}
+.row b{display:block;font-weight:600}.on{background:var(--sel)}.lab{padding-block:7px!important}
+.pic{flex:none;width:30px;height:46px;border-radius:5px;background:linear-gradient(#ff5c8a 40%,#8fd3ff 40%)}
+.grow{flex:1}
+dl{margin:0;display:grid;gap:14px}dt{font-weight:700}dd{margin:0;color:var(--dim)}
+kbd{font:600 14px "Hanken Grotesk",system-ui;border:1px solid var(--line);border-radius:5px;padding:1px 6px;white-space:nowrap}
+.route{background:#8fd3ff;color:#0a2540}.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ways>div{padding:20px;border-radius:14px;border:2px solid #0a2540}.ways .yes{background:#0a2540;color:#fff}.ways b{font-size:20px}.ways p{margin:14px 0 0}
+.path{display:flex;align-items:center;gap:8px;font-weight:600}.path span{border:2px solid;border-radius:8px;padding:6px 10px}.path i{flex:1;border-top:3px dotted}.note{margin:14px 0 0}
+@media(max-width:640px){ol,.two,.ways{grid-template-columns:minmax(0,1fr)}ol{gap:14px}svg text{font-size:21px}}
+@media(prefers-reduced-motion:no-preference){.go{animation:go 3.2s ease-in-out infinite}.back{animation-direction:reverse}@keyframes go{0%,8%{transform:translateX(-120px);opacity:0}20%{opacity:1}80%{opacity:1}92%,100%{transform:translateX(120px);opacity:0}}}
+</style></head><body>
+<header class="band top"><div class="in">
+<h1>Copy on one device, paste on the other</h1>
+<div class="tabs" id="tabs"></div>
+<svg viewBox="0 0 1000 400" role="img" aria-labelledby="cap"><title id="cap"></title>
+<rect y="352" width="1000" height="3" fill="#8fd3ff" opacity=".45"/>
+<g><rect x="70" y="42" width="164" height="310" rx="24" fill="#16202c" stroke="#8fd3ff" stroke-width="3"/><rect x="80" y="53" width="144" height="288" rx="15" fill="#fff"/><circle cx="152" cy="66" r="5" fill="#16202c"/><g id="phone"></g></g>
+<g><rect x="560" y="58" width="370" height="246" rx="14" fill="#16202c" stroke="#8fd3ff" stroke-width="3"/><rect x="571" y="69" width="348" height="224" rx="6" fill="#fff"/><path d="M520 306h450l22 34q2 12-12 12H510q-14 0-12-12z" fill="#b9c9d6"/><path d="M690 306h110l-6 10h-98z" fill="#8397a8"/><g id="mac"></g></g>
+<path d="M250 190H544" stroke="#8fd3ff" stroke-width="3" stroke-dasharray="3 10" stroke-linecap="round"/>
+<path id="head" fill="#8fd3ff"/>
+<g id="move"><rect x="366" y="152" width="62" height="76" rx="9" fill="#ff5c8a"/><path d="M384 188v-9a13 13 0 0 1 26 0v9" fill="none" stroke="#fff" stroke-width="5"/><rect x="379" y="187" width="36" height="28" rx="5" fill="#fff"/></g>
+<text x="397" y="262" fill="#fff" text-anchor="middle" font-size="17" font-weight="600">Locked on the way</text>
+<text x="152" y="385" fill="#fff" text-anchor="middle" font-size="17">Android phone</text><text x="745" y="385" fill="#fff" text-anchor="middle" font-size="17">Mac</text>
+</svg>
+<ol id="steps" aria-live="polite"></ol>
+</div></header>
+<section class="band route"><div class="in"><h2>Device to device, no internet</h2><div class="ways">
+<div class="yes"><b>First choice: same Wi-Fi</b><p class="path"><span>Phone</span><i></i><span>Mac</span></p><p>Goes straight across. Faster, and works with no internet.</p></div>
+<div><b>No shared Wi-Fi: Bluetooth</b><p class="path"><span>Phone</span><i></i><span>Mac</span></p><p>Takes over by itself within about 10 metres. Quick for text, slow for pictures.</p></div>
+</div><p class="note">The history lives only on your devices. If they are apart, or the Mac is asleep, copies wait and arrive when they meet again.</p></div></section>
+<section class="band"><div class="in two">
+<div class="win" role="img" aria-label="Example history window with one pinned clip and three recent clips">
+<div class="row"><span>Search clips</span><small>Example</small></div>
+<div class="lab">Pinned</div>
+<div class="row"><span class="grow"><b>Flat 12, Rose Street</b><small>This Mac</small></span><small>Pinned</small></div>
+<div class="lab">Today</div>
+<div class="row on"><i class="pic"></i><span class="grow"><b>Image 1080 × 2400</b><small>Phone, just now</small></span><small>⌘2</small></div>
+<div class="row"><span class="grow"><b>Thanks, sending it tomorrow</b><small>This Mac, 4 minutes ago</small></span><small>⌘3</small></div>
+<div class="row"><span class="grow"><b>https://example.com/invoice</b><small>Phone, 20 minutes ago</small></span><small>⌘4</small></div>
+</div>
+<div><h2>Older copies stay in one list</h2><dl>
+<div><dt>Open it</dt><dd>Press <kbd>⌃⌘V</kbd> on the Mac, or open the app on the phone.</dd></div>
+<div><dt>Use it again</dt><dd>Pick any clip, then paste it wherever you like.</dd></div>
+<div><dt>Keep it</dt><dd>Clips are grouped by day and vanish after 30 days. Pinned ones stay on top until you delete them.</dd></div>
+<div><dt>Link your devices</dt><dd>Enter the same email and password on each. They never leave your devices. Forgot the password? Set a new one from a linked Mac and keep your clips.</dd></div>
+</dl></div>
+</div></section>
+<script>{
+const $=i=>document.getElementById(i);
+const shot=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#8fd3ff"/><circle cx="${x+w*.7}" cy="${y+h*.24}" r="${w*.13}" fill="#fff"/><path d="M${x} ${y+h*.85}l${w*.36} ${-h*.32} ${w*.26} ${h*.18} ${w*.18} ${-h*.12} ${w*.2} ${h*.16}v${h*.19}q0 ${h*.06}-6 ${h*.06}h${12-w}q-6 0-6-${h*.06}z" fill="#ff5c8a"/>`;
+const lines=(x,y,ws,c='#c9d6e1')=>ws.map((w,i)=>`<rect x="${x}" y="${y+i*20}" width="${w}" height="9" rx="4" fill="${c}"/>`).join('');
+const pill=(x,y,w,t)=>`<rect x="${x}" y="${y}" width="${w}" height="34" rx="8" fill="#0a2540"/><text x="${x+w/2}" y="${y+23}" fill="#fff" text-anchor="middle" font-size="16" font-weight="600">${t}</text>`;
+const S=[
+{n:'Phone screenshot to Mac',back:0,p:shot(96,84,112,190)+pill(92,290,120,'Screenshot'),m:lines(596,92,[190,150])+shot(596,138,84,132)+pill(720,190,150,'⌘V pastes it'),
+ s:[['Take a screenshot','Press the phone buttons as you always do.'],['It sends itself','You turn this on once. No sharing step after that.'],['Press ⌘V on the Mac','The picture is already on the clipboard.']]},
+{n:'Mac to phone',back:1,p:lines(96,100,[104,84])+`<rect x="96" y="146" width="112" height="40" rx="8" fill="#d3ecff"/>`+lines(106,156,[88],'#0a2540')+pill(104,206,96,'Paste'),m:lines(596,96,[280,240])+`<rect x="590" y="136" width="250" height="26" fill="#8fd3ff"/>`+lines(596,145,[230],'#0a2540')+lines(596,178,[270,160])+pill(690,232,120,'⌘C'),
+ s:[['Copy on the Mac','Text or a picture, with ⌘C.'],['It sends itself','This happens even when the phone app is closed.'],['Paste on the phone','Press and hold, then tap Paste.']]},
+{n:'Phone text to Mac',back:0,p:lines(96,96,[108,92])+`<rect x="92" y="134" width="120" height="26" fill="#8fd3ff"/>`+lines(96,143,[104],'#0a2540')+pill(88,176,128,'Send to Mac')+lines(96,232,[108,80,96]),m:lines(596,96,[280,220])+`<rect x="590" y="136" width="250" height="30" rx="4" fill="#d3ecff"/>`+lines(600,147,[210],'#0a2540')+pill(690,210,120,'⌘V'),
+ s:[['Select the text','Press and hold on it, as usual.'],['Tap Send to Mac','Android blocks silent text copying, so this one needs a tap.'],['Press ⌘V on the Mac','The text is ready to paste.']]}];
+const show=i=>{const v=S[i];$('phone').innerHTML=v.p;$('mac').innerHTML=v.m;$('cap').textContent=v.n+': '+v.s.map(x=>x[0]).join(', then ');
+$('move').setAttribute('class',v.back?'go back':'go');$('head').setAttribute('d',v.back?'M246 190l18-11v22z':'M550 190l-18-11v22z');
+$('steps').innerHTML=v.s.map(x=>`<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join('');
+[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i))};
+$('tabs').innerHTML=S.map((v,i)=>`<button id="case-${i}" type="button">${v.n}</button>`).join('');
+[...$('tabs').children].forEach((b,i)=>b.addEventListener('click',()=>show(i)));show(0);
+}</script></body></html>
