@@ -29,6 +29,22 @@ enum Keychain {
     }
 }
 
+/// Opens Chack when the Mac starts.
+enum LoginItem {
+    static func set(_ on: Bool) {
+        do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
+        catch { NSLog("Chack: login item: \(error.localizedDescription)") }
+    }
+
+    /// Only the first time, so switching it off later sticks.
+    static func turnOnOnce() {
+        let key = "openAtLoginSet"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        if SMAppService.mainApp.status != .enabled { set(true) }
+        if SMAppService.mainApp.status == .enabled { UserDefaults.standard.set(true, forKey: key) }
+    }
+}
+
 // MARK: Clipboard
 
 @MainActor
@@ -301,10 +317,7 @@ struct HistoryView: View {
             Toggle("Pause syncing", isOn: $model.paused)
             Toggle("Open at login", isOn: Binding(
                 get: { SMAppService.mainApp.status == .enabled },
-                set: { on in
-                    do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } }
-                    catch { NSLog("Chack: login item: \(error.localizedDescription)") }
-                }))
+                set: { LoginItem.set($0) }))
             if !AXIsProcessTrusted() {
                 Button("Paste automatically when I choose a clip…") {
                     AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
@@ -447,7 +460,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         do {
             let engine = engine!
-            engine.onSession = Keychain.save
+            engine.onSession = { session in
+                let saved = Keychain.save(session)
+                if session != nil { LoginItem.turnOnOnce() }
+                return saved
+            }
             engine.onRemoteCopy = { [weak self] clip in
                 guard let self, !self.model.paused else { return }
                 self.put(clip)
@@ -461,7 +478,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 self.queue { if let p = await Task.detached(operation: { Picture.make(data) }).value { engine.add(p) } }
             }
             clipboard.start()
-            if let s = Keychain.load() { engine.resume(s) } else { show() }
+            if let s = Keychain.load() { engine.resume(s); LoginItem.turnOnOnce() } else { show() }
         }
     }
 

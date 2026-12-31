@@ -19,6 +19,7 @@ Needs macOS 14 or later (Intel or Apple silicon) and Android 10 or later. Blueto
 3. Click the clipboard icon in the menu bar. Choose an email and a password of at least 10 characters. No account is created
    anywhere: they only make the key your devices share.
 4. Allow local network and Bluetooth access.
+5. Chack opens by itself when the Mac starts. To change that, use **Open at login** in the gear menu.
 
 **Phone**
 
