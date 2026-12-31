@@ -1,0 +1,7 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="app.chack.SendActivity">
+        <data android:mimeType="image/*" />
+        <data android:mimeType="text/plain" />
+        <category android:name="app.chack.SEND" />
+    </share-target>
+</shortcuts>

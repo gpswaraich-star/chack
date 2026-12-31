@@ -11,5 +11,13 @@ final class Clip {
         this.mime = mime; this.thumb = thumb;
     }
 
+    /** The web address if that's all this clip is, otherwise null. */
+    String link() {
+        String t = text.trim();
+        if (isImage() || t.length() > 4000) return null;
+        if (t.matches("(?i)https?://[^\\s/]+\\S*")) return t.replaceFirst("(?i)^http", "http");  // Android wants lower case
+        return t.matches("(?i)www\\.[^\\s/]+\\.\\S+") ? "https://" + t : null;
+    }
+
     boolean isImage() { return mime != null; }
 }

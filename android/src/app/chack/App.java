@@ -101,6 +101,7 @@ public final class App extends Application implements Engine.Listener {
         if (device == null) prefs.edit().putString("device", device = UUID.randomUUID().toString()).apply();
         String name = Settings.Global.getString(getContentResolver(), Settings.Global.DEVICE_NAME);
         engine = new Engine(v, device, name == null || name.isEmpty() ? Build.MODEL : name, saved, this);
+        offerShortcut(true);
     }
 
     /** Also erases this phone's history. Other devices keep theirs. */
@@ -108,6 +109,7 @@ public final class App extends Application implements Engine.Listener {
         Engine old = engine;
         engine = null;
         prefs.edit().remove("email").remove("enc").remove("id").remove("last").remove("mac").remove("port").apply();
+        offerShortcut(false);
         SyncService.stop(this);
         if (old != null) old.stop();
         io.execute(() -> {
@@ -131,20 +133,47 @@ public final class App extends Application implements Engine.Listener {
         ClipData.Item item = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0);
         CharSequence text = item == null ? null : item.getText();
         Uri uri = item == null ? null : item.getUri();
+        // Galleries label copied pictures differently, so ask what the item really is.
+        boolean picture = uri != null && (desc.hasMimeType("image/*") || isPicture(uri));
+        if (picture) text = null;
         String key = text != null ? text.toString() : String.valueOf(uri);
         if (item == null || (!force && key.hashCode() == prefs.getInt("last", 0))) { done.accept(false); return; }
         if (text != null) {
             boolean sent = engine.add(key);
             if (sent) remember(key);
             done.accept(sent);
-        } else if (uri != null && desc.hasMimeType("image/*") && !ImageProvider.AUTHORITY.equals(uri.getAuthority())) {
+        } else if (picture && !ImageProvider.AUTHORITY.equals(uri.getAuthority())) {
             remember(key);
             sendImage(uri, done);
         } else done.accept(false);
     }
 
-    void sendImage(Uri uri, Consumer<Boolean> done) {
-        io.execute(() -> { boolean ok = addImage(uri); main.post(() -> done.accept(ok)); });
+    private boolean isPicture(Uri uri) {
+        try { return String.valueOf(getContentResolver().getType(uri)).startsWith("image/"); } catch (RuntimeException e) { return false; }
+    }
+
+    void sendImage(Uri uri, Consumer<Boolean> done) { sendImages(java.util.Collections.singletonList(uri), sent -> done.accept(sent > 0)); }
+
+    /** Reports how many were sent. The last one ends up on the other clipboards. */
+    void sendImages(List<Uri> uris, Consumer<Integer> done) {
+        io.execute(() -> {
+            int sent = 0;
+            for (Uri u : uris) if (addImage(u)) sent++;
+            int n = sent;
+            main.post(() -> done.accept(n));
+        });
+    }
+
+    /** Puts "My Mac" among the suggestions at the top of the share menu. */
+    private void offerShortcut(boolean on) {
+        android.content.pm.ShortcutManager m = getSystemService(android.content.pm.ShortcutManager.class);
+        try {
+            if (!on) { m.removeAllDynamicShortcuts(); return; }
+            m.setDynamicShortcuts(java.util.Collections.singletonList(new android.content.pm.ShortcutInfo.Builder(this, "mac")
+                    .setShortLabel("My Mac").setIcon(android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher))
+                    .setCategories(java.util.Collections.singleton("app.chack.SEND")).setLongLived(true)
+                    .setIntent(new android.content.Intent(android.content.Intent.ACTION_MAIN).setClass(this, MainActivity.class)).build()));
+        } catch (RuntimeException e) { android.util.Log.w("Chack", "no share shortcut", e); }
     }
 
     /** Blocks. */

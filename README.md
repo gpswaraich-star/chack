@@ -19,6 +19,7 @@ Needs macOS 14 or later (Intel or Apple silicon) and Android 10 or later. Blueto
 3. Click the clipboard icon in the menu bar. Choose an email and a password of at least 10 characters. No account is created
    anywhere: they only make the key your devices share.
 4. Allow local network and Bluetooth access.
+5. Chack opens by itself when the Mac starts. To change that, use **Open at login** in the gear menu.
 
 **Phone**
 
@@ -34,7 +35,8 @@ Needs macOS 14 or later (Intel or Apple silicon) and Android 10 or later. Blueto
 - **Phone screenshots to Mac:** automatic once turned on. Only the Screenshots folder is sent.
 - **Phone text to Mac:** Android doesn't let apps read the clipboard in the background. Select text and choose
   **Send to Mac** (it may be under ⋮), or tap the **Send clipboard** Quick Settings tile, or open Chack.
-- **Other pictures:** Share, then Chack.
+- **Links on the phone:** tap a clip to copy it, or ↗ to open it.
+- **Other pictures:** Share, then **Chack** or **My Mac**. Copying a picture isn't enough on its own, for the same reason as text.
 
 Clips are grouped by day with only Today open, and Pinned on top. They vanish 30 days after they were last copied unless pinned
 (sooner only past 2,000 clips or 200 pictures). Pictures over 6 MB are sent as a

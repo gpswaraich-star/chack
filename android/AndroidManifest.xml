@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.chack"
-    android:versionCode="4" android:versionName="1.3">
+    android:versionCode="6" android:versionName="1.4.1">
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -25,12 +25,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- Text selection menu, share sheet, and the Quick Settings tile all end up here. -->
         <activity android:name=".SendActivity" android:exported="true" android:theme="@style/Theme.Invisible"
-            android:label="Send to Mac" android:excludeFromRecents="true" android:taskAffinity="">
-            <intent-filter>
+            android:label="Chack" android:excludeFromRecents="true" android:taskAffinity="">
+            <intent-filter android:label="Send to Mac">
                 <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
@@ -40,6 +41,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- Some galleries use this even for a single picture. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
 
