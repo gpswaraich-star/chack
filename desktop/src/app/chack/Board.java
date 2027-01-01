@@ -37,8 +37,8 @@ final class Board {
 
     boolean start() { return Native.watchClipboard(this::check); }
 
-    private void check() {
-        for (int i = 0; i < 8; i++) {
+    private void check(java.util.function.BooleanSupplier newer) {
+        for (int i = 0; i < 8 && !(i > 0 && newer.getAsBoolean()); i++) {
             try {
                 // Java may hear a little later than we do that another app took over, and until then it returns our own.
                 if (read() || i == 5) return;

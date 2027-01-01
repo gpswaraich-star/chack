@@ -27,15 +27,17 @@ final class Native {
 
     // --- Clipboard
 
-    /** Calls back after every change, including our own. False when this system isn't supported. */
-    static boolean watchClipboard(Runnable changed) {
+    interface Changed { void now(java.util.function.BooleanSupplier newer); }
+
+    /** Calls back after every change, including our own; "newer" tells whether another call is due already. False when this system isn't supported. */
+    static boolean watchClipboard(Changed changed) {
         try {
             if (WINDOWS) watchWindows(changed); else if (LINUX) watchX11(changed); else return false;
             return true;
         } catch (Throwable t) { Core.log("can't watch the clipboard", t); return false; }
     }
 
-    private static void watchWindows(Runnable changed) {
+    private static void watchWindows(Changed changed) {
         MethodHandle number = find("user32", "GetClipboardSequenceNumber", JAVA_INT);
         thread("chack-clipboard", () -> {
             try {
@@ -43,14 +45,14 @@ final class Native {
                     int n = (int) number.invokeExact();
                     if (n == last) continue;
                     last = n;
-                    changed.run();
+                    changed.now(() -> { try { return (int) number.invokeExact() != n; } catch (Throwable t) { return false; } });
                 }
             } catch (Throwable t) { Core.log("clipboard watch ended", t); }
         });
     }
 
     /** Java windows are X11 windows, also on Wayland, where the desktop keeps the X11 clipboard in step with its own. */
-    private static void watchX11(Runnable changed) throws Throwable {
+    private static void watchX11(Changed changed) throws Throwable {
         String x = "libX11.so.6", fixes = "libXfixes.so.3";
         Arena a = Arena.global();
         MemorySegment display = (MemorySegment) find(x, "XOpenDisplay", ADDRESS, ADDRESS).invokeExact(MemorySegment.NULL);
@@ -59,10 +61,10 @@ final class Native {
         long clipboard = (long) find(x, "XInternAtom", JAVA_LONG, ADDRESS, ADDRESS, JAVA_INT).invokeExact(display, a.allocateFrom("CLIPBOARD"), 0);
         if ((int) find(fixes, "XFixesQueryExtension", JAVA_INT, ADDRESS, ADDRESS, ADDRESS).invokeExact(display, a.allocate(JAVA_INT), a.allocate(JAVA_INT)) == 0) throw new IOException("no XFixes");
         find(fixes, "XFixesSelectSelectionInput", null, ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_LONG).invokeExact(display, root, clipboard, 1L);
-        MethodHandle next = find(x, "XNextEvent", JAVA_INT, ADDRESS, ADDRESS);
+        MethodHandle next = find(x, "XNextEvent", JAVA_INT, ADDRESS, ADDRESS), pending = find(x, "XPending", JAVA_INT, ADDRESS);
         MemorySegment event = a.allocate(192, 8);
         thread("chack-clipboard", () -> {
-            try { while (true) { int ignored = (int) next.invokeExact(display, event); changed.run(); } }
+            try { while (true) { int ignored = (int) next.invokeExact(display, event); changed.now(() -> { try { return (int) pending.invokeExact(display) > 0; } catch (Throwable t) { return false; } }); } }
             catch (Throwable t) { Core.log("clipboard watch ended", t); }
         });
     }

@@ -264,6 +264,6 @@ public class DesktopTest {
             copyElsewhere(f);
             for (int w = 0; w < 500 && !texts.contains(s); w++) Thread.sleep(10);
         }
-        check(texts.size() + pictures.size() == before + 5 && texts.contains("after ours 4"), "copies in other apps right after its own are all seen " + texts.subList(Math.min(1, texts.size()), texts.size()));
+        check(texts.size() + pictures.size() == before + 5 && texts.contains("after ours 4"), "copies in other apps right after its own are all seen, once " + texts.subList(Math.min(1, texts.size()), texts.size()));
     }
 }
