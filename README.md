@@ -64,3 +64,8 @@ phone, pictures are kept in the app's private storage. Copies that password mana
 `mac/build.sh` needs Apple's Command Line Tools. `android/build.sh` needs Java 17+. `./test.sh` runs the tests.
 The first Android build makes its own signing key, `android/chack.keystore`. Keep it private and backed up: updates must be
 signed with the same key, so your own build won't install over the released one.
+
+## Licence
+
+Free and open source under the [MIT licence](LICENSE). Use it, change it, share it or sell it. Just keep the licence text with any
+copy of the code. It comes with no warranty.
