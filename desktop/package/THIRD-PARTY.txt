@@ -1,0 +1,9 @@
+Chack for Windows and Linux includes these, unchanged:
+
+FlatLaf 3.8.1     Apache License 2.0   https://www.formdev.com/flatlaf/
+JmDNS 3.6.6       Apache License 2.0   https://github.com/jmdns/jmdns
+SLF4J 2.0.17      MIT License          https://www.slf4j.org/license.html
+JSON-java         Public domain        https://github.com/stleary/JSON-java
+OpenJDK 25        GPL 2 with Classpath Exception, see the runtime's "legal" folder
+
+The Apache License 2.0 is in Apache-2.0.txt.

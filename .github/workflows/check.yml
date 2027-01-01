@@ -1,0 +1,132 @@
+# Runs every check on real Windows, Linux and Mac machines, and keeps the installers they build.
+name: Check
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 25}
+      - run: sudo apt-get update -q && sudo apt-get install -yq xvfb xclip libxfixes3 libxtst6 libxi6 libxrender1 >/dev/null
+      - name: Links
+        run: ./desktop/test.sh link
+      - name: Clipboard (X11)
+        if: always()
+        run: xvfb-run -a ./desktop/test.sh clipboard
+      - name: Build the .deb on the oldest system, so it runs on newer ones
+        if: matrix.os == 'ubuntu-22.04'
+        run: ./desktop/build.sh && dpkg -I desktop/build/*.deb | grep -E 'Depends|Version|Installed'
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-22.04'
+        with: {name: linux, path: desktop/build/*.deb, if-no-files-found: error}
+
+  linux-installed:
+    needs: linux
+    if: always()
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04], desktop: [x11, wayland]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 25}
+      - uses: actions/download-artifact@v4
+        with: {name: linux}
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb xclip wl-clipboard mutter xwayland dbus-x11 gnome-settings-daemon-common dconf-gsettings-backend >/dev/null
+          sudo apt-get install -yq ./*.deb
+          cat /usr/share/applications/*hack*.desktop
+      - name: Use it
+        env: {CHACK_TEST_DESKTOP: "${{ matrix.desktop }}", CHACK_TEST_SHOT: "${{ github.workspace }}/screen.png"}
+        run: |
+          if [ "$CHACK_TEST_DESKTOP" = x11 ]; then
+            unset WAYLAND_DISPLAY
+            dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" ./desktop/test.sh installed /opt/chack/bin/Chack "$RUNNER_TEMP/home"
+          else
+            # Ubuntu's own window system, without a screen. Other apps here are Wayland apps.
+            unset CHACK_TEST_SHOT
+            export XDG_RUNTIME_DIR=$RUNNER_TEMP/run; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+            cat > "$RUNNER_TEMP/inside.sh" <<'S'
+          export WAYLAND_DISPLAY=wayland-9
+          for i in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && break; sleep 0.2; done
+          for i in $(seq 50); do DISPLAY=$(ls /tmp/.X11-unix 2>/dev/null | sed -n 's/^X/:/p' | head -1); [ -n "$DISPLAY" ] && break; sleep 0.2; done
+          export DISPLAY XAUTHORITY=$(ls "$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth* 2>/dev/null | head -1)
+          echo "display $DISPLAY"
+          ./desktop/test.sh clipboard; one=$?
+          ./desktop/test.sh installed /opt/chack/bin/Chack "$RUNNER_TEMP/home"; two=$?
+          exit $((one + two))
+          S
+            dbus-run-session -- bash -c 'mutter --headless --virtual-monitor 1280x800 --wayland --wayland-display wayland-9 >"$RUNNER_TEMP/mutter.log" 2>&1 & bash "$RUNNER_TEMP/inside.sh"; r=$?; kill %1; tail -5 "$RUNNER_TEMP/mutter.log"; exit $r'
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.desktop == 'x11'
+        with: {name: "screen-${{ matrix.os }}", path: screen.png, if-no-files-found: ignore}
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 25}
+      - name: Links
+        run: ./desktop/test.sh link
+      - name: Clipboard
+        if: always()
+        run: ./desktop/test.sh clipboard
+      - name: Build the installer
+        if: always()
+        run: |
+          [ -n "${WIX:-}" ] && export PATH="$(cygpath "$WIX")/bin:$PATH"
+          command -v candle wix || dotnet tool install --global wix --version 5.0.2
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          command -v candle || { wix extension add -g WixToolset.Util.wixext/5.0.2; wix extension add -g WixToolset.Ui.wixext/5.0.2; }
+          ./desktop/build.sh
+      - name: Install it and use it
+        if: always()
+        env: {CHACK_TEST_SHOT: screen.png}
+        run: |
+          powershell -c "Start-Process msiexec -Wait -ArgumentList '/i','$(cygpath -w desktop/build/*.msi)','/qn'"
+          p=$(cygpath -m "$LOCALAPPDATA")/Chack/Chack.exe; ls -l "$p"
+          ./desktop/test.sh installed "$p" "$(cygpath -m "$RUNNER_TEMP")/home"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: windows, path: desktop/build/*.msi, if-no-files-found: ignore}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: screen-windows, path: desktop/screen.png, if-no-files-found: ignore}
+
+  mac:
+    runs-on: macos-26  # Apple silicon
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 25}
+      - run: |
+          uname -m
+          mkdir -p android/build/parts
+          v=16-robolectric-13921718-2
+          curl -fsSL -o android/build/parts/android-all.jar https://repo1.maven.org/maven2/org/robolectric/android-all/$v/android-all-$v.jar
+      - name: Mac, and phone with Mac
+        run: ./test.sh
+      - name: PC with phone and Mac
+        if: always()
+        run: |
+          swiftc -swift-version 5 -parse-as-library mac/Sources/{Core,Engine,Images,Lan,Link}.swift mac/Tests/Tests.swift -o tests
+          ./tests serve 47931 "$RUNNER_TEMP/serve" & sleep 3
+          CHACK_TEST_NO_DISCOVERY=1 ./desktop/test.sh link 47931
+      - name: The Mac app starts
+        if: always()
+        run: |
+          ./mac/build.sh
+          open mac/build/Chack.app; sleep 8; pgrep -fl Chack.app

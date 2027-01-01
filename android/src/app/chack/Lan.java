@@ -19,10 +19,15 @@ import javax.crypto.spec.SecretKeySpec;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** One direct connection to the Mac, over Wi-Fi or Bluetooth. The format is described in mac/Sources/Lan.swift. */
+/**
+ * One direct connection, over Wi-Fi or Bluetooth. The format is described in mac/Sources/Lan.swift.
+ * Phones only connect. The desktop app also answers, which is the Mac's part in that description.
+ */
 final class Lan {
     interface Handler {
         void ready(Lan lan, JSONObject hello);
+        /** What the answering side says about itself. */
+        default JSONObject hello() throws JSONException { return new JSONObject().put("k", "hello"); }
         void message(Lan lan, JSONObject m) throws JSONException;
         void closed(Lan lan);
     }
@@ -33,7 +38,8 @@ final class Lan {
     private final Vault vault;
     private final String deviceId;
     private final Handler handler;
-    final boolean bluetooth;
+    final boolean bluetooth, answering;
+    volatile String peer = "";  // the other device's id, once ready
     /** Told when a big message starts (true) and ends, so Bluetooth can speed up just for that. */
     volatile java.util.function.Consumer<Boolean> onBulk = b -> { };
     private final ArrayDeque<Message> urgent = new ArrayDeque<>(), bulk = new ArrayDeque<>();  // guarded by urgent
@@ -46,8 +52,8 @@ final class Lan {
     private byte[] inKey, outKey;
     private long inCount, outCount;
 
-    Lan(Vault vault, String deviceId, boolean bluetooth, Handler handler) {
-        this.vault = vault; this.deviceId = deviceId; this.bluetooth = bluetooth; this.handler = handler;
+    Lan(Vault vault, String deviceId, boolean bluetooth, boolean answering, Handler handler) {
+        this.vault = vault; this.deviceId = deviceId; this.bluetooth = bluetooth; this.answering = answering; this.handler = handler;
     }
 
     static byte[] tag(Vault v) {
@@ -77,17 +83,25 @@ final class Lan {
         try {
             byte[] ours = new byte[16];
             new SecureRandom().nextBytes(ours);
-            write(ByteBuffer.allocate(20).put("CHK1".getBytes(StandardCharsets.UTF_8)).put(ours).array());
-            byte[] theirs = read(16);
-            byte[] root = hmac(vault.enc, "lan".getBytes(StandardCharsets.UTF_8));
-            outKey = hmac(root, new byte[] {'c'}, ours, theirs);
-            inKey = hmac(root, new byte[] {'s'}, ours, theirs);
-            send(() -> new JSONObject().put("k", "hello").put("i", deviceId));
+            byte[] magic = "CHK1".getBytes(StandardCharsets.UTF_8), root = hmac(vault.enc, "lan".getBytes(StandardCharsets.UTF_8));
+            if (answering) {
+                if (!Arrays.equals(read(4), magic)) throw new IOException("not Chack");
+                byte[] theirs = read(16);
+                write(ours);
+                inKey = hmac(root, new byte[] {'c'}, theirs, ours);
+                outKey = hmac(root, new byte[] {'s'}, theirs, ours);
+            } else {
+                write(ByteBuffer.allocate(20).put(magic).put(ours).array());
+                byte[] theirs = read(16);
+                outKey = hmac(root, new byte[] {'c'}, ours, theirs);
+                inKey = hmac(root, new byte[] {'s'}, ours, theirs);
+                send(() -> new JSONObject().put("k", "hello").put("i", deviceId));
+            }
             thread("chack-send", this::sendLoop);
             java.io.ByteArrayOutputStream parts = new java.io.ByteArrayOutputStream();
             while (true) {
                 int n = ByteBuffer.wrap(read(4)).getInt();
-                if (n < 29 || n > MAX_FRAME) throw new IOException("bad frame");
+                if (n < 29 || n > (answering && !ready ? 4096 : MAX_FRAME)) throw new IOException("bad frame");
                 byte[] box = read(n);
                 byte[] plain = cipher(Cipher.DECRYPT_MODE, inKey, Arrays.copyOf(box, 12), inCount++).doFinal(box, 12, n - 12);
                 String text;
@@ -101,9 +115,12 @@ final class Lan {
                 }
                 JSONObject m = new JSONObject(text);
                 if (!ready && m.optString("k").equals("hello")) {
-                    ready = true;  // it decrypted, so the Mac has the same email and password
+                    ready = true;  // it decrypted, so the other side has the same email and password
+                    peer = m.optString("i");
+                    if (answering) send(() -> handler.hello().put("i", deviceId));
                     handler.ready(this, m);
-                } else if (ready) handler.message(this, m);
+                } else if (ready && answering && m.optString("k").equals("ping")) send(() -> new JSONObject().put("k", "pong"));
+                else if (ready) handler.message(this, m);
             }
         } finally {
             close();
@@ -166,7 +183,7 @@ final class Lan {
             }
             long now = System.currentTimeMillis();
             if (now - active > (ready ? 60_000 : 15_000)) { close(); return; }
-            if (ready && now - pinged > 20_000) { pinged = now; send(() -> new JSONObject().put("k", "ping")); }
+            if (ready && !answering && now - pinged > 20_000) { pinged = now; send(() -> new JSONObject().put("k", "ping")); }
         }
     }
 

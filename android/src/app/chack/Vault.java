@@ -11,7 +11,6 @@ import javax.crypto.Cipher;
 import javax.crypto.Mac;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Format shared with mac/Sources/Core.swift. Change both together. */
@@ -69,30 +68,28 @@ final class Vault {
 
     /** Payload keys: x text or image label, n device name, i device id, m image type, h image thumbnail. */
     String seal(JSONObject payload, String clipId) throws GeneralSecurityException {
-        return seal(payload.toString().getBytes(StandardCharsets.UTF_8), clipId);
+        return Base64.getEncoder().encodeToString(sealBlob(payload.toString().getBytes(StandardCharsets.UTF_8), clipId));
     }
 
-
-    private String seal(byte[] plain, String aad) throws GeneralSecurityException {
+    byte[] sealBlob(byte[] plain, String aad) throws GeneralSecurityException {
         byte[] nonce = new byte[12];
         new SecureRandom().nextBytes(nonce);
         byte[] sealed = cipher(Cipher.ENCRYPT_MODE, nonce, aad).doFinal(plain);
         byte[] out = Arrays.copyOf(nonce, 12 + sealed.length);
         System.arraycopy(sealed, 0, out, 12, sealed.length);
-        return Base64.getEncoder().encodeToString(out);
+        return out;
     }
 
     /** Null when the data wasn't written with this account's password. */
     JSONObject open(String c, String clipId) {
         try {
-            return new JSONObject(new String(unseal(c, clipId), StandardCharsets.UTF_8));
-        } catch (GeneralSecurityException | JSONException | RuntimeException e) {
+            return new JSONObject(new String(openBlob(Base64.getDecoder().decode(c), clipId), StandardCharsets.UTF_8));
+        } catch (Exception e) {
             return null;
         }
     }
 
-    private byte[] unseal(String c, String aad) throws GeneralSecurityException {
-        byte[] in = Base64.getDecoder().decode(c);
+    byte[] openBlob(byte[] in, String aad) throws GeneralSecurityException {
         return cipher(Cipher.DECRYPT_MODE, Arrays.copyOf(in, 12), aad).doFinal(in, 12, in.length - 12);
     }
 

@@ -221,7 +221,7 @@ public final class App extends Application implements Engine.Listener {
     @Override public byte[] loadImage(String id, String mime) {
         try { return Files.readAllBytes(imageFile(id, mime).toPath()); } catch (IOException e) { return null; }
     }
-    @Override public void macAddresses(JSONArray list, int port) {
+    @Override public void reachable(String peer, JSONArray list, int port) {
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < list.length(); i++) if (list.optString(i).matches("[0-9.]{7,15}")) s.append(s.length() == 0 ? "" : " ").append(list.optString(i));
         prefs.edit().putString("mac", s.toString()).putInt("port", port).apply();
