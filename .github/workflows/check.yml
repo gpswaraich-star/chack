@@ -65,13 +65,13 @@ jobs:
           for i in $(seq 50); do DISPLAY=$(ls /tmp/.X11-unix 2>/dev/null | sed -n 's/^X/:/p' | head -1); [ -n "$DISPLAY" ] && break; sleep 0.2; done
           export DISPLAY XAUTHORITY=$(ls "$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth* 2>/dev/null | head -1)
           echo "display $DISPLAY"
-          python3 desktop/tests/keyboard.py & sleep 2
+          python3 desktop/tests/keyboard.py & K=$!; sleep 4
           WAYLAND_DEBUG=0 timeout 5 wl-copy "harness check"; echo "harness: $(timeout 5 wl-paste -n)"
           ./desktop/test.sh clipboard; one=$?
           ./desktop/test.sh installed /opt/chack/bin/Chack "$RUNNER_TEMP/home"; two=$?
-          exit $((one + two))
+          kill $K; exit $((one + two))
           S
-            dbus-run-session -- bash -c 'mutter --headless --virtual-monitor 1280x800 --wayland --wayland-display wayland-9 >"$RUNNER_TEMP/mutter.log" 2>&1 & bash "$RUNNER_TEMP/inside.sh"; r=$?; kill %1; pkill -f keyboard.py; tail -5 "$RUNNER_TEMP/mutter.log"; exit $r'
+            dbus-run-session -- bash -c 'mutter --headless --virtual-monitor 1280x800 --wayland --wayland-display wayland-9 >"$RUNNER_TEMP/mutter.log" 2>&1 & bash "$RUNNER_TEMP/inside.sh"; r=$?; kill %1; tail -5 "$RUNNER_TEMP/mutter.log"; exit $r'
           fi
       - uses: actions/upload-artifact@v4
         if: always() && matrix.desktop == 'x11'
