@@ -43,7 +43,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq xvfb xclip wl-clipboard mutter xwayland dbus-x11 gnome-settings-daemon-common dconf-gsettings-backend >/dev/null
           sudo apt-get install -yq ./*.deb
-          cat /usr/share/applications/*hack*.desktop
+          cat /usr/share/applications/chack.desktop; dpkg -s chack | grep -E 'Status|Depends'
       - name: Use it
         env: {CHACK_TEST_DESKTOP: "${{ matrix.desktop }}", CHACK_TEST_SHOT: "${{ github.workspace }}/screen.png"}
         run: |
