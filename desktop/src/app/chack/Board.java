@@ -39,30 +39,38 @@ final class Board {
 
     private void check() {
         for (int i = 0; i < 8; i++) {
-            try { read(); return; }
+            try {
+                // Java may hear a little later than we do that another app took over, and until then it returns our own.
+                if (read() || i == 5) return;
+                Thread.sleep(60);
+            } catch (InterruptedException e) { return; }
             catch (IllegalStateException | IOException | UnsupportedFlavorException e) {  // another app is using it right now
                 try { Thread.sleep(60L * (i + 1)); } catch (InterruptedException x) { return; }
             } catch (RuntimeException | OutOfMemoryError e) { Core.log("clipboard not read", e); return; }
         }
     }
 
-    private void read() throws IOException, UnsupportedFlavorException {
+    /** False when it holds what Chack put there. */
+    private boolean read() throws IOException, UnsupportedFlavorException {
         Transferable t = board.getContents(null);
-        if (t == null || t.isDataFlavorSupported(OURS) || t.isDataFlavorSupported(SECRET)) return;
+        if (t == null) return true;
+        if (t.isDataFlavorSupported(OURS)) return false;
+        if (t.isDataFlavorSupported(SECRET)) return true;
         // Copied files also carry their name as text; that's not what the person copied.
-        if (t.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) return;
+        if (t.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) return true;
         if (t.isDataFlavorSupported(HISTORY)) {
             boolean allowed = false;
             for (byte b : bytes(t, HISTORY)) allowed |= b != 0;
-            if (!allowed) return;
+            if (!allowed) return true;
         }
         // Text first: spreadsheets and documents also attach a picture of what was copied.
-        if (t.isDataFlavorSupported(DataFlavor.stringFlavor)) { copied.text((String) t.getTransferData(DataFlavor.stringFlavor)); return; }
+        if (t.isDataFlavorSupported(DataFlavor.stringFlavor)) { copied.text((String) t.getTransferData(DataFlavor.stringFlavor)); return true; }
         if (t.isDataFlavorSupported(PNG)) {
             byte[] b = bytes(t, PNG);
-            if (Picture.isPng(b)) { copied.picture(Picture.of(b)); return; }
+            if (Picture.isPng(b)) { copied.picture(Picture.of(b)); return true; }
         }
         if (t.isDataFlavorSupported(DataFlavor.imageFlavor)) copied.picture(Picture.of(buffered((Image) t.getTransferData(DataFlavor.imageFlavor))));
+        return true;
     }
 
     private static byte[] bytes(Transferable t, DataFlavor f) throws IOException, UnsupportedFlavorException {

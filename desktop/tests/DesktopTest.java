@@ -257,5 +257,13 @@ public class DesktopTest {
         check(back != null && back.getWidth() == 320 && (back.getRGB(100, 50) & 0xffffff) == (drawing(320, 200).getRGB(100, 50) & 0xffffff), "another app can paste the picture");
         Thread.sleep(1000);
         check(texts.size() + pictures.size() == before, "its own writes aren't taken for new copies");
+        for (int i = 0; i < 5; i++) {
+            String s = "after ours " + i;
+            b.write("ours " + i);
+            Files.writeString(f.toPath(), s);
+            copyElsewhere(f);
+            for (int w = 0; w < 500 && !texts.contains(s); w++) Thread.sleep(10);
+        }
+        check(texts.size() + pictures.size() == before + 5 && texts.contains("after ours 4"), "copies in other apps right after its own are all seen " + texts.subList(Math.min(1, texts.size()), texts.size()));
     }
 }
