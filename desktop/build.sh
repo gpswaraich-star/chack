@@ -26,6 +26,7 @@ jpackage --name Chack --app-version "$version" --description "Shared clipboard f
 if [ "$(uname -s)" = Linux ]; then
   # The menu entry goes in as a plain file: jpackage's own way needs a script that fails on slimmer desktops.
   deb=$(ls build/*.deb); dpkg-deb -R "$deb" "$w/deb"; rm "$deb"
+  rm -f "$w"/deb/DEBIAN/{preinst,postinst,prerm,postrm}
   install -Dm644 package/linux/chack.desktop "$w/deb/usr/share/applications/chack.desktop"
   sed -i 's/^Depends: .*/&, libxfixes3, libfontconfig1, xdg-utils/; s/, xdg-utils\(.*\), xdg-utils/\1, xdg-utils/' "$w/deb/DEBIAN/control"
   dpkg-deb --root-owner-group -Zxz -b "$w/deb" "build/chack_${version}_$(dpkg --print-architecture).deb" >/dev/null
