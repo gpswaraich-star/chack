@@ -21,8 +21,8 @@ cat > "$app/Contents/Info.plist" <<'P'
 <key>CFBundleName</key><string>Chack</string>
 <key>CFBundleExecutable</key><string>Chack</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.4.1</string>
-<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleShortVersionString</key><string>1.5</string>
+<key>CFBundleVersion</key><string>7</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>NSLocalNetworkUsageDescription</key><string>Lets your phone and Mac share the clipboard directly when they are on the same Wi-Fi.</string>

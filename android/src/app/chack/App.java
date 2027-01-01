@@ -164,13 +164,13 @@ public final class App extends Application implements Engine.Listener {
         });
     }
 
-    /** Puts "My Mac" among the suggestions at the top of the share menu. */
+    /** Puts "My computer" among the suggestions at the top of the share menu. */
     private void offerShortcut(boolean on) {
         android.content.pm.ShortcutManager m = getSystemService(android.content.pm.ShortcutManager.class);
         try {
             if (!on) { m.removeAllDynamicShortcuts(); return; }
             m.setDynamicShortcuts(java.util.Collections.singletonList(new android.content.pm.ShortcutInfo.Builder(this, "mac")
-                    .setShortLabel("My Mac").setIcon(android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher))
+                    .setShortLabel("My computer").setIcon(android.graphics.drawable.Icon.createWithResource(this, R.mipmap.ic_launcher))
                     .setCategories(java.util.Collections.singleton("app.chack.SEND")).setLongLived(true)
                     .setIntent(new android.content.Intent(android.content.Intent.ACTION_MAIN).setClass(this, MainActivity.class)).build()));
         } catch (RuntimeException e) { android.util.Log.w("Chack", "no share shortcut", e); }

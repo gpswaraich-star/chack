@@ -146,7 +146,7 @@ public final class MainActivity extends Activity {
     private View linkForm() {
         LinearLayout l = column(24);
         l.addView(text("Link this phone", 24, R.color.ink, true));
-        l.addView(gap(text("Enter the same email and password as in Chack on your Mac. For the first connection, keep them close together, on the same Wi-Fi if you can.", 16, R.color.dim, false), 6));
+        l.addView(gap(text("Enter the same email and password as in Chack on your Mac or PC. For the first connection, keep them close together, on the same Wi-Fi if you can.", 16, R.color.dim, false), 6));
         EditText email = field("Email", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, View.AUTOFILL_HINT_EMAIL_ADDRESS);
         EditText pw = field("Password", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, View.AUTOFILL_HINT_PASSWORD);
         l.addView(gap(email, 20));
@@ -260,9 +260,9 @@ public final class MainActivity extends Activity {
         }
         adapter.notifyDataSetChanged();
         boolean mismatch = app.nearby != null && app.nearby.other;
-        status.setText(app.engine.connected() ? (app.engine.viaBluetooth() ? "Connected to your Mac over Bluetooth" : "Connected to your Mac over Wi-Fi")
-                : mismatch ? "Found a Mac, but its Chack email or password is different. If you changed it there, tap ⋮ and Change password." : "Looking for your Mac…");
-        empty.setText(query.isEmpty() ? "Nothing copied yet. Copy some text on your Mac and it shows up here." : "No clips match “" + query + "”");
+        status.setText(app.engine.connected() ? (app.engine.viaBluetooth() ? "Connected to your computer over Bluetooth" : "Connected to your computer over Wi-Fi")
+                : mismatch ? "Found a computer, but its Chack email or password is different. If you changed it there, tap ⋮ and Change password." : "Looking for your computer…");
+        empty.setText(query.isEmpty() ? "Nothing copied yet. Copy some text on your computer and it shows up here." : "No clips match “" + query + "”");
         battery.setVisibility(getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()) ? View.GONE : View.VISIBLE);
     }
 
@@ -282,7 +282,7 @@ public final class MainActivity extends Activity {
             return true;
         });
         m.getMenu().add("Unlink this phone").setOnMenuItemClickListener(i -> {
-            new AlertDialog.Builder(this).setMessage("Unlink this phone and erase its clip history? Your Mac keeps its own copy.")
+            new AlertDialog.Builder(this).setMessage("Unlink this phone and erase its clip history? Your other devices keep theirs.")
                     .setPositiveButton("Unlink", (d, w) -> app.unlink()).setNegativeButton("Cancel", null).show();
             return true;
         });
@@ -293,7 +293,7 @@ public final class MainActivity extends Activity {
 
     private void changePassword() {
         LinearLayout l = column(20);
-        l.addView(text("Enter the same new password as on your Mac. Your clips and pins stay.", 16, R.color.dim, false));
+        l.addView(text("Enter the same new password as on your computer. Your clips and pins stay.", 16, R.color.dim, false));
         EditText pw = field("New password", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD, View.AUTOFILL_HINT_PASSWORD);
         l.addView(gap(pw, 8));
         new AlertDialog.Builder(this).setTitle("Change password").setView(l).setNegativeButton("Cancel", null).setPositiveButton("Change", (d, w) -> {

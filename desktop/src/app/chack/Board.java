@@ -18,7 +18,7 @@ import java.util.List;
 final class Board {
     interface Copied { void text(String s); void picture(Picture p); }
 
-    private static final DataFlavor PNG = raw("image/x-chack-png"), SECRET = raw("application/x-chack-secret"), HISTORY = raw("application/x-chack-history");
+    private static final DataFlavor PNG = raw("image/x-chack-png"), SECRET = raw("application/x-chack-secret"), HISTORY = raw("application/x-chack-history"), OURS = raw("application/x-chack-ours");
     private final Clipboard board = Toolkit.getDefaultToolkit().getSystemClipboard();
     private final Copied copied;
 
@@ -48,7 +48,7 @@ final class Board {
 
     private void read() throws IOException, UnsupportedFlavorException {
         Transferable t = board.getContents(null);
-        if (t == null || t instanceof Ours || t.isDataFlavorSupported(SECRET)) return;
+        if (t == null || t.isDataFlavorSupported(OURS) || t.isDataFlavorSupported(SECRET)) return;
         // Copied files also carry their name as text; that's not what the person copied.
         if (t.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) return;
         if (t.isDataFlavorSupported(HISTORY)) {
@@ -93,7 +93,7 @@ final class Board {
         return false;
     }
 
-    /** Recognised when it comes back, so it isn't taken for a new copy. */
+    /** Recognised when it comes back (Java wraps it, so by what it answers), so it isn't taken for a new copy. */
     private static final class Ours implements Transferable {
         private final String text;
         private final BufferedImage image;
@@ -107,9 +107,9 @@ final class Board {
             if (image != null) flavors.add(DataFlavor.imageFlavor);
         }
         @Override public DataFlavor[] getTransferDataFlavors() { return flavors.toArray(new DataFlavor[0]); }
-        @Override public boolean isDataFlavorSupported(DataFlavor f) { return flavors.contains(f); }
+        @Override public boolean isDataFlavorSupported(DataFlavor f) { return f.equals(OURS) || flavors.contains(f); }
         @Override public Object getTransferData(DataFlavor f) throws UnsupportedFlavorException {
-            if (!isDataFlavorSupported(f)) throw new UnsupportedFlavorException(f);
+            if (!flavors.contains(f)) throw new UnsupportedFlavorException(f);
             return f.equals(DataFlavor.stringFlavor) ? text : f.equals(PNG) ? new ByteArrayInputStream(png) : image;
         }
     }
