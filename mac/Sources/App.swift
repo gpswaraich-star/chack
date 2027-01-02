@@ -173,7 +173,7 @@ struct LinkView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Link your devices").font(.title3.bold())
-            Text("Choose an email and password, then enter the same ones on your phone. They stay on your devices and lock everything sent between them.")
+            Text("Choose an email and password, then enter the same ones on your other devices. They stay on your devices and lock everything sent between them.")
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             TextField("Email", text: $email).textContentType(.username)
             SecureField("Password", text: $password)
@@ -216,8 +216,8 @@ struct ChangePasswordView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(done ? "Password changed" : "Change password").font(.title3.bold())
-            Text(done ? "Now open Chack on each phone, tap ⋮, choose Change password and enter the new one. Until then it can't connect."
-                 : "Your clips and pins stay. You'll enter the new password once on each phone.")
+            Text(done ? "Now open Chack on each of your other devices, open its menu, choose Change password and enter the new one. Until then it can't connect."
+                 : "Your clips and pins stay. You'll enter the new password once on each of your other devices.")
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if !done {
                 SecureField("New password", text: $password)
@@ -303,8 +303,8 @@ struct HistoryView: View {
     private var footer: some View {
         HStack(spacing: 6) {
             Circle().fill(!engine.phones.isEmpty && !model.paused ? Color.green : .orange).frame(width: 7, height: 7)
-            Text(model.paused ? "Paused" : engine.phones.isEmpty ? "Waiting for your phone"
-                 : engine.phones.contains(.wifi) ? "Phone connected, Wi-Fi" : "Phone connected, Bluetooth")
+            Text(model.paused ? "Paused" : engine.phones.isEmpty ? "Waiting for your other devices"
+                 : engine.phones.contains(.wifi) ? "Connected over Wi-Fi" : "Connected over Bluetooth")
             Spacer()
             Text("↩ use  ⌘P pin  ⌘⌫ delete")
         }.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12).padding(.vertical, 8)

@@ -12,7 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** History and exchange. Same rules as mac/Sources/Engine.swift. No Android UI types, so it can run in tests. */
+/** History and exchange. Same rules as mac/Sources/Engine.swift. No Android UI types: the desktop app uses it too. */
 final class Engine {
     static final long KEEP_FOR = 30L * 86_400_000;  // unpinned clips, and the memory of deleted ones
     static int keepRecent = 2000, keepImages = 200;  // only a safety net for storage
@@ -25,8 +25,8 @@ final class Engine {
         void saveImage(String id, String mime, byte[] image) throws java.io.IOException;
         /** Null when this device doesn't have it. */
         byte[] loadImage(String id, String mime);
-        /** Where the Mac can be reached, for when it can't be found on the network. */
-        void macAddresses(JSONArray addresses, int port);
+        /** Where a computer can be reached, for when it can't be found on the network. */
+        void reachable(String peer, JSONArray addresses, int port);
     }
 
     /** Each field pair merges by "latest time wins". See Record in Engine.swift. */
@@ -65,7 +65,8 @@ final class Engine {
     private final Map<String, JSONObject> plain = new HashMap<>();
     private List<Clip> clips = new ArrayList<>();
     private long lastCopy;  // time of the newest copy the clipboard has already had its chance at
-    private volatile Lan lan;
+    private final List<Lan> links = new java.util.concurrent.CopyOnWriteArrayList<>();  // one on a phone, several on a computer
+    volatile java.util.function.Supplier<JSONObject> me = JSONObject::new;  // a computer's addresses and port, for its phones
     private volatile boolean stopped;
 
     Engine(Vault vault, String deviceId, String deviceName, String saved, Listener listener) {
@@ -80,9 +81,10 @@ final class Engine {
 
     synchronized List<Clip> clips() { return clips; }
     byte[] tag() { return Lan.tag(vault); }
-    boolean connected() { return lan != null; }
-    boolean viaBluetooth() { Lan l = lan; return l != null && l.bluetooth; }
-    void stop() { stopped = true; Lan l = lan; if (l != null) new Thread(l::close).start(); }
+    boolean connected() { return !links.isEmpty(); }
+    List<String> peers() { List<String> out = new ArrayList<>(); for (Lan l : links) out.add(l.peer); return out; }
+    boolean viaBluetooth() { for (Lan l : links) if (!l.bluetooth) return false; return connected(); }
+    void stop() { stopped = true; for (Lan l : links) new Thread(l::close).start(); }
 
     /** Clears out clips older than 30 days. */
     void expire() {
@@ -182,25 +184,32 @@ final class Engine {
 
     // --- Exchange
 
-    /** For one connection attempt. It becomes the link once the Mac has proved it has the same email and password. */
-    Lan newLan(boolean bluetooth) {
-        return new Lan(vault, deviceId, bluetooth, new Lan.Handler() {
+    /** For one connection attempt. It becomes a link once the other side has proved it has the same email and password. */
+    Lan newLan(boolean bluetooth) { return newLan(bluetooth, false); }
+
+    /** For a connection that someone else made to this computer. */
+    Lan answer() { return newLan(false, true); }
+
+    private Lan newLan(boolean bluetooth, boolean answering) {
+        return new Lan(vault, deviceId, bluetooth, answering, new Lan.Handler() {
+            @Override public JSONObject hello() throws JSONException { return me.get().put("k", "hello"); }
             @Override public void ready(Lan l, JSONObject hello) {
-                lan = l;
+                for (Lan o : links) if (o.peer.equals(l.peer)) o.close();  // its old connection
+                links.add(l);
                 if (stopped) { l.close(); return; }
-                if (hello.optJSONArray("a") != null) listener.macAddresses(hello.optJSONArray("a"), hello.optInt("port"));
+                if (hello.optJSONArray("a") != null) listener.reachable(l.peer, hello.optJSONArray("a"), hello.optInt("port"));
                 l.send(() -> new JSONObject().put("k", "index").put("r", index()));
                 listener.changed();
             }
             @Override public void message(Lan l, JSONObject m) throws JSONException {
                 switch (m.optString("k")) {
                     case "index": sendNewer(l, m.getJSONObject("r")); break;
-                    case "rec": received(m); break;
-                    case "synced": offerNewest(); break;
+                    case "rec": if (received(m)) forward(() -> m, m.has("b"), l); break;  // phones reach each other through a computer
+                    case "synced": offerNewest(); forward(() -> new JSONObject().put("k", "synced"), true, l); break;  // they got its records too
                     default: break;
                 }
             }
-            @Override public void closed(Lan l) { if (lan == l) lan = null; listener.changed(); }
+            @Override public void closed(Lan l) { links.remove(l); listener.changed(); }
         });
     }
 
@@ -231,12 +240,13 @@ final class Engine {
     }
 
     private void send(String id) {
-        Lan l = lan;
-        if (l == null) return;
+        if (!connected()) return;
         boolean image = false;
         for (Clip c : clips()) if (c.id.equals(id)) image = c.isImage();
-        l.send(() -> message(id, false, true), image);
+        forward(() -> message(id, false, true), image, null);
     }
+
+    private void forward(Lan.Message m, boolean bulk, Lan except) { for (Lan l : links) if (l != except) l.send(m, bulk); }
 
     /** Built when it's about to leave, so waiting images don't fill memory. Null when the clip is gone. */
     private JSONObject message(String id, boolean old, boolean image) throws JSONException {
@@ -256,25 +266,27 @@ final class Engine {
         return m;
     }
 
-    private void received(JSONObject m) {
+    /** True when it changed something here. */
+    private boolean received(JSONObject m) {
         String id = m.optString("id");
-        if (stopped || !id.matches("[0-9a-f]{40}")) return;
+        if (stopped || !id.matches("[0-9a-f]{40}")) return false;
         Record r = Record.of(m);
         try {
             if (r.c != null) {
                 JSONObject p = vault.open(r.c, id);
-                if (p == null) return;
+                if (p == null) return false;
                 String mime = p.optString("m", null);
                 if (mime != null && r.alive() && m.has("b")) listener.saveImage(id, mime, Base64.getDecoder().decode(m.getString("b")));
-                else if (mime != null && r.alive() && listener.loadImage(id, mime) == null) return;
+                else if (mime != null && r.alive() && listener.loadImage(id, mime) == null) return false;
             }
-        } catch (Exception | OutOfMemoryError e) { return; }
+        } catch (Exception | OutOfMemoryError e) { return false; }
         synchronized (this) {
-            if (!merge(id, r)) return;
+            if (!merge(id, r)) return false;
             tidy();
         }
         if (!m.optBoolean("old")) offerNewest();
         listener.changed();
+        return true;
     }
 
     private void offerNewest() {

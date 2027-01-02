@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Chack
+Comment=Shared clipboard for your phone and computers
+Exec=/opt/chack/bin/Chack
+Icon=/opt/chack/lib/Chack.png
+Terminal=false
+Type=Application
+Categories=Utility;
+StartupWMClass=app-chack-Desktop

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
-/** Keeps a connection to the Mac: over the same Wi-Fi if possible, otherwise over Bluetooth. */
+/** Keeps a connection to a Mac or PC: over the same Wi-Fi if possible, otherwise (Mac only) over Bluetooth. */
 final class Nearby {
     private static final String TYPE = "_chack._tcp";
     private final App app;
@@ -26,8 +26,8 @@ final class Nearby {
     private final ConnectivityManager net;
     private final Object lock = new Object();
     private Network wifi;  // guarded by lock, like found and nudged
-    private String found;
-    volatile boolean other;  // a Mac with a different email or password is on this network
+    private final java.util.Set<String> found = new java.util.LinkedHashSet<>();  // one is enough: computers pass clips on
+    volatile boolean other;  // a computer with a different email or password is on this network
     private boolean nudged;
     private volatile boolean stopped;
     private volatile Lan live;
@@ -77,6 +77,7 @@ final class Nearby {
         if (stopped) return;
         endDiscovery();
         other = false;
+        synchronized (lock) { found.clear(); }
         StringBuilder tag = new StringBuilder();
         for (byte b : engine.tag()) tag.append(String.format(java.util.Locale.ROOT, "%02x", b));
         String prefix = "chack-" + tag;
@@ -84,13 +85,13 @@ final class Nearby {
             @Override public void onServiceFound(NsdServiceInfo s) {
                 if (s.getServiceName().startsWith("chack-") && !s.getServiceName().startsWith(prefix)) { other = true; app.changed(); }
                 if (s.getServiceName().startsWith(prefix)) {
-                    synchronized (lock) { found = s.getServiceName(); }
+                    synchronized (lock) { found.add(s.getServiceName()); }
                     Lan l = live;
                     if (l != null && l.bluetooth) l.close();
                     nudge();
                 }
             }
-            @Override public void onServiceLost(NsdServiceInfo s) { synchronized (lock) { if (s.getServiceName().equals(found)) found = null; } }
+            @Override public void onServiceLost(NsdServiceInfo s) { synchronized (lock) { found.remove(s.getServiceName()); } }
             @Override public void onStartDiscoveryFailed(String t, int code) { Log.w("Chack", "discovery failed " + code); }
             @Override public void onStopDiscoveryFailed(String t, int code) { }
             @Override public void onDiscoveryStarted(String t) { }
@@ -103,11 +104,11 @@ final class Nearby {
     private void loop() {
         long delay = 1000;
         while (!stopped) {
-            String name;
+            List<String> names;
             Network via;
-            synchronized (lock) { nudged = false; name = found; via = wifi; }
+            synchronized (lock) { nudged = false; names = new java.util.ArrayList<>(found); via = wifi; }
             long began = System.currentTimeMillis();
-            try { connect(name, via); } catch (Exception e) { Log.i("Chack", "link ended: " + e); }
+            try { connect(names, via); } catch (Exception e) { Log.i("Chack", "link ended: " + e); }
             live = null;
             if (System.currentTimeMillis() - began > 30_000) delay = 1000;
             synchronized (lock) {
@@ -117,11 +118,13 @@ final class Nearby {
         }
     }
 
-    private void connect(String name, Network via) throws Exception {
-        NsdServiceInfo at = name == null ? null : resolve(name);
+    private void connect(List<String> names, Network via) throws Exception {
         Socket s = null;
-        if (at != null) for (InetAddress a : addresses(at)) if (s == null) s = open(a, at.getPort(), via);
-        // Not announced here: try where the Mac was last time.
+        for (String name : names) {
+            NsdServiceInfo at = s == null ? resolve(name) : null;
+            if (at != null) for (InetAddress a : addresses(at)) if (s == null) s = open(a, at.getPort(), via);
+        }
+        // Not announced here: try where the computer was last time.
         if (via != null) for (String ip : app.macAddresses()) if (s == null && !ip.isEmpty()) s = open(InetAddress.getByName(ip), app.macPort(), via);
         if (s == null) { connectBluetooth(); return; }
         Lan l = engine.newLan(false);
@@ -149,7 +152,7 @@ final class Nearby {
                 if (r.otherAccount) { other = true; app.changed(); }
                 return;
             }
-            synchronized (lock) { if (nudged && found != null) return; }  // Wi-Fi turned up meanwhile
+            synchronized (lock) { if (nudged && !found.isEmpty()) return; }  // Wi-Fi turned up meanwhile
             Lan l = engine.newLan(true);
             l.onBulk = r::hurry;
             live = l;

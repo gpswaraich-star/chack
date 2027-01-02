@@ -33,7 +33,7 @@ public class LinkTest {
         public void save(String j) { saved = j; }
         public void saveImage(String id, String mime, byte[] b) { images.put(id, b); }
         public byte[] loadImage(String id, String mime) { return images.get(id); }
-        public void macAddresses(JSONArray a, int p) { addresses = a; if (p != port) got.add("bad port " + p); }
+        public void reachable(String peer, JSONArray a, int p) { addresses = a; if (p != port) got.add("bad port " + p); }
 
         Thread link() {
             lan = e.newLan(false);
